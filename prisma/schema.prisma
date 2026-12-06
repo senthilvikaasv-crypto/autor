@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model SystemSettings {
+  id                   String    @id @default("default")
+  mode                 String    @default("sandbox") // "sandbox" | "google"
+  maxAutoApproveAmount Int       @default(5000)
+  monthlySpendingCap   Int       @default(25000)
+  monthlySpent         Int       @default(4200)
+  blockedDomains       String    @default("[\"suspicious-offers.example\",\"crypto-airdrop.xyz\"]")
+  toolTiers            String    @default("{\"read_inbox_emails\":0,\"check_calendar_availability\":0,\"create_calendar_event\":1,\"draft_and_send_refund_email\":1,\"autofill_form\":1,\"pay_bill\":2}")
+  googleAccessToken    String?
+  googleRefreshToken   String?
+  googleTokenExpiry    DateTime?
+  googleEmail          String?
+  updatedAt            DateTime  @updatedAt
+}
+
+model PersonalVault {
+  id            String   @id @default("default")
+  encryptedData String
+  iv            String
+  authTag       String
+  maskedSummary String   @default("{}")
+  updatedAt     DateTime @updatedAt
+}
+
+model SandboxEmail {
+  id            String   @id @default(cuid())
+  externalId    String   @unique
+  fromName      String
+  fromEmail     String
+  subject       String
+  snippet       String
+  body          String
+  category      String   @default("general") // "bill" | "refund" | "appointment" | "form" | "general"
+  isUnread      Boolean  @default(true)
+  receivedAt    DateTime @default(now())
+  threadHistory String?
+  metadata      String?
+}
+
+model SandboxCalendarEvent {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  startTime   DateTime
+  endTime     DateTime
+  location    String?
+  source      String   @default("sandbox") // "sandbox" | "steward"
+  createdAt   DateTime @default(now())
+}
+
+model ActionItem {
+  id               String   @id @default(cuid())
+  toolName         String
+  tier             Int
+  status           String   @default("pending") // "pending" | "executed" | "rejected" | "blocked"
+  title            String
+  summary          String
+  reasoning        String
+  category         String   @default("general")
+  payload          String
+  sanitizedContext String
+  piiMaskedCount   Int      @default(0)
+  piiTypes         String   @default("[]")
+  guardrailFlag    String?
+  financialImpact  Int      @default(0)
+  impactType       String   @default("none") // "none" | "spend" | "recovery"
+  executionResult  String?
+  sourceEmailId    String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Briefing {
+  id             String   @id @default(cuid())
+  summary        String
+  highlights     String   @default("[]")
+  piiMaskedTotal Int      @default(0)
+  emailsScanned  Int      @default(0)
+  engine         String   @default("gemini")
+  createdAt      DateTime @default(now())
+}
+
+model AuditLog {
+  id               String   @id @default(cuid())
+  actor            String   // "agent" | "human" | "guardrail" | "system"
+  eventType        String
+  toolName         String?
+  tier             Int?
+  piiRedactedCount Int      @default(0)
+  approvalStatus   String?
+  summary          String
+  details          String?
+  createdAt        DateTime @default(now())
+}
+
+model ChatMessage {
+  id             String   @id @default(cuid())
+  role           String   // "user" | "assistant"
+  content        String
+  piiMaskedCount Int      @default(0)
+  actionsCreated String?
+  toolCalls      String?
+  createdAt      DateTime @default(now())
+}
